@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TreXler's Tip Calculator</title>
+  <style>
+    /* Brand colors from terrytrexler.com */
+    :root {
+      --navy: hsl(225 65% 10%);       /* page background */
+      --navy-light: hsl(222 52% 17%); /* card and boxes */
+      --blue: hsl(216 80% 44%);       /* results panel */
+      --light-blue: hsl(213 85% 78%); /* borders and selected tip */
+      --off-white: hsl(220 33% 98%);  /* text */
+    }
+
+    /* Reset */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    /* Page layout (phones first) */
+    body {
+      display: grid;
+      place-items: center;
+      min-height: 100vh;
+      padding: 1.5rem 1rem;
+      background-color: var(--navy);
+      color: var(--off-white);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.5;
+    }
+
+    main {
+      width: 100%;
+      max-width: 28rem;
+    }
+
+    h1 {
+      margin-bottom: 1.5rem;
+      font-size: 1.75rem;
+      line-height: 1.2;
+      text-align: center;
+    }
+
+    /* Form */
+    .field {
+      margin-bottom: 1.5rem;
+      border: 0;
+    }
+
+    label,
+    legend {
+      display: block;
+      margin-bottom: 0.5rem;
+      font-weight: 600;
+    }
+
+    input[type="number"] {
+      width: 100%;
+      padding: 0.875rem 1rem;
+      border: 2px solid var(--light-blue);
+      border-radius: 0.5rem;
+      background-color: var(--navy-light);
+      color: var(--off-white);
+      font: inherit;
+      font-size: 1.25rem;
+    }
+
+    input::placeholder {
+      color: var(--light-blue);
+    }
+
+    /* Tip choices: radio buttons that look like big buttons */
+    .tips {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.75rem;
+    }
+
+    .tips label {
+      position: relative;
+      margin: 0;
+      padding: 0.875rem;
+      border: 2px solid var(--light-blue);
+      border-radius: 0.5rem;
+      background-color: var(--navy-light);
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .tips input {
+      position: absolute;
+      opacity: 0;
+    }
+
+    .tips label:has(input:checked) {
+      background-color: var(--light-blue);
+      color: var(--navy);
+    }
+
+    #custom-field {
+      margin-top: 0.75rem;
+    }
+
+    /* Party list: a name and a Paid checkbox for each person */
+    #party-list {
+      display: grid;
+      gap: 0.75rem;
+      list-style: none;
+    }
+
+    #party-list li {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    #party-list input[type="text"] {
+      flex: 1;
+      min-width: 0;
+      padding: 0.75rem 1rem;
+      border: 2px solid var(--light-blue);
+      border-radius: 0.5rem;
+      background-color: var(--navy-light);
+      color: var(--off-white);
+      font: inherit;
+    }
+
+    #party-list label {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin: 0;
+      padding: 0.5rem 0;
+      cursor: pointer;
+    }
+
+    #party-list input[type="checkbox"] {
+      width: 1.5rem;
+      height: 1.5rem;
+      accent-color: var(--light-blue);
+    }
+
+    #party-list .paid input[type="text"] {
+      text-decoration: line-through;
+    }
+
+    #paid-count {
+      margin-top: 0.75rem;
+    }
+
+    #message {
+      min-height: 1.5rem;
+      margin-bottom: 0.5rem;
+      font-weight: 600;
+    }
+
+    /* Results */
+    #results {
+      padding: 1.25rem;
+      border-radius: 0.75rem;
+      background-color: var(--blue);
+    }
+
+    #results p {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 1rem;
+      font-size: 1.125rem;
+    }
+
+    #results output {
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+      text-align: right;
+    }
+
+    #results .per-person {
+      margin-top: 0.75rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--off-white);
+    }
+
+    .per-person output {
+      font-size: 2rem;
+      line-height: 1.2;
+    }
+
+    button {
+      width: 100%;
+      margin-top: 1rem;
+      padding: 0.875rem;
+      border: 2px solid var(--light-blue);
+      border-radius: 0.5rem;
+      background-color: transparent;
+      color: var(--off-white);
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background-color: var(--light-blue);
+      color: var(--navy);
+    }
+
+    /* Focus states */
+    input:focus-visible,
+    button:focus-visible,
+    .tips label:has(input:focus-visible) {
+      outline: 3px solid var(--off-white);
+      outline-offset: 2px;
+    }
+
+    /* Tablets and desktops: tip choices in one row */
+    @media (min-width: 768px) {
+      h1 {
+        font-size: 2.25rem;
+      }
+
+      .tips {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>TreXler's Tip Calculator</h1>
+
+    <form id="tip-form">
+      <div class="field">
+        <label for="bill">Bill amount ($)</label>
+        <input type="number" id="bill" min="0" step="0.01" inputmode="decimal" placeholder="0.00">
+      </div>
+
+      <fieldset class="field">
+        <legend>Tip</legend>
+        <div class="tips">
+          <label><input type="radio" name="tip" value="15"> 15%</label>
+          <label><input type="radio" name="tip" value="18"> 18%</label>
+          <label><input type="radio" name="tip" value="20" checked> 20%</label>
+          <label><input type="radio" name="tip" value="custom"> Custom</label>
+        </div>
+        <div id="custom-field" hidden>
+          <label for="custom-tip">Custom tip (%)</label>
+          <input type="number" id="custom-tip" min="0" step="any" inputmode="decimal" placeholder="0">
+        </div>
+      </fieldset>
+
+      <div class="field">
+        <label for="people">How many people?</label>
+        <input type="number" id="people" min="1" max="50" step="1" inputmode="numeric" value="1">
+      </div>
+
+      <fieldset class="field" id="party" hidden>
+        <legend>Who's paying?</legend>
+        <ul id="party-list"></ul>
+        <p id="paid-count" role="status"></p>
+      </fieldset>
+
+      <p id="message" role="status"></p>
+
+      <section id="results" aria-label="Results">
+        <p>Tip <output id="tip-result">$0.00</output></p>
+        <p>Total <output id="total-result">$0.00</output></p>
+        <p class="per-person">Each person pays <output id="person-result">$0.00</output></p>
+      </section>
+
+      <button type="button" id="reset-button">Reset</button>
+    </form>
+  </main>
+
+  <script>
+    // SELECT: find the parts of the page we need
+    const form = document.querySelector("#tip-form");
+    const billInput = document.querySelector("#bill");
+    const customField = document.querySelector("#custom-field");
+    const customInput = document.querySelector("#custom-tip");
+    const peopleInput = document.querySelector("#people");
+    const party = document.querySelector("#party");
+    const partyList = document.querySelector("#party-list");
+    const paidCount = document.querySelector("#paid-count");
+    const message = document.querySelector("#message");
+    const tipResult = document.querySelector("#tip-result");
+    const totalResult = document.querySelector("#total-result");
+    const personResult = document.querySelector("#person-result");
+    const resetButton = document.querySelector("#reset-button");
+
+    // The data: one { name, paid } object for each person
+    let guests = [];
+
+    // LISTEN: recalculate whenever anything in the form changes
+    form.addEventListener("input", calculate);
+
+    // Pressing Enter should not reload the page
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+    });
+
+    resetButton.addEventListener("click", () => {
+      form.reset();
+      guests = [];
+      partyList.textContent = "";
+      calculate();
+    });
+
+    // HANDLE: read the form, check it, do the math
+    function calculate() {
+      const choice = document.querySelector('input[name="tip"]:checked').value;
+      customField.hidden = choice !== "custom";
+
+      const bill = Number(billInput.value); // an empty box counts as 0
+      const tipPercent = Number(choice === "custom" ? customInput.value : choice);
+      const people = Number(peopleInput.value);
+
+      const problem = findProblem(bill, tipPercent, people);
+      message.textContent = problem;
+      if (problem !== "") {
+        showResults(0, 0, 0);
+        return;
+      }
+      renderParty(people);
+
+      // Work in cents so the money math stays exact
+      const billCents = Math.round(bill * 100);
+      const tipCents = Math.round((billCents * tipPercent) / 100);
+      const totalCents = billCents + tipCents;
+      const personCents = Math.ceil(totalCents / people); // round up so the bill is covered
+
+      showResults(tipCents, totalCents, personCents);
+    }
+
+    // Returns a message if something is wrong, or "" if all is well
+    function findProblem(bill, tipPercent, people) {
+      if (billInput.validity.badInput) return "Please enter the bill as a number.";
+      if (bill < 0) return "The bill can't be negative.";
+      if (tipPercent < 0) return "The tip can't be negative.";
+      if (people < 1 || !Number.isInteger(people)) {
+        return "Enter a whole number of people, 1 or more.";
+      }
+      if (people > 50) return "This works for up to 50 people.";
+      return "";
+    }
+
+    // UPDATE: draw one row for each person (only when splitting the bill)
+    function renderParty(people) {
+      party.hidden = people < 2;
+
+      // Redraw only when the number of people changes
+      if (partyList.children.length !== people) {
+        // Add blank guests if we need more; names already typed are kept
+        while (guests.length < people) {
+          guests.push({ name: "", paid: false });
+        }
+
+        partyList.textContent = "";
+        guests.slice(0, people).forEach((guest, index) => {
+          partyList.append(createGuestRow(guest, index + 1));
+        });
+      }
+
+      const paid = guests.slice(0, people).filter((guest) => guest.paid).length;
+      paidCount.textContent = `${paid} of ${people} paid`;
+    }
+
+    function createGuestRow(guest, number) {
+      const row = document.createElement("li");
+      row.classList.toggle("paid", guest.paid);
+
+      const nameInput = document.createElement("input");
+      nameInput.type = "text";
+      nameInput.autocomplete = "off";
+      nameInput.placeholder = `Person ${number}`;
+      nameInput.setAttribute("aria-label", `Name of person ${number}`);
+      nameInput.value = guest.name;
+      nameInput.addEventListener("input", () => {
+        guest.name = nameInput.value;
+      });
+
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.checked = guest.paid;
+      checkbox.setAttribute("aria-label", `Person ${number} paid`);
+      checkbox.addEventListener("input", () => {
+        guest.paid = checkbox.checked;
+        row.classList.toggle("paid", guest.paid);
+      });
+
+      const label = document.createElement("label");
+      label.append(checkbox, "Paid");
+
+      row.append(nameInput, label);
+      return row;
+    }
+
+    // UPDATE: put the results on the page
+    function showResults(tipCents, totalCents, personCents) {
+      tipResult.textContent = formatMoney(tipCents);
+      totalResult.textContent = formatMoney(totalCents);
+      personResult.textContent = formatMoney(personCents);
+    }
+
+    // Turns 3000 into "$30.00"
+    function formatMoney(cents) {
+      return (cents / 100).toLocaleString("en-US", {
+        style: "currency",
+        currency: "USD"
+      });
+    }
+
+    calculate(); // run once when the page loads
+  </script>
+</body>
+</html>
